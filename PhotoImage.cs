@@ -14,16 +14,14 @@ internal static class PhotoImage
             using var stream = File.Open(photo.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
             bool isPortrait = frame.PixelWidth < frame.PixelHeight;
-            if (frame.Thumbnail is { } thumbnail)
+            // 돌려야 하는 사진의 내장 썸네일은 이미 돌려 저장된 것인지 알 수 없어 쓰지 않는다
+            if (photo.Orientation == 1 && frame.Thumbnail is { } thumbnail)
             {
-                // 가로세로가 원본과 다르면 이미 돌려 저장한 미리보기다
-                bool isTurned = photo.Orientation >= 5 && thumbnail.PixelWidth != thumbnail.PixelHeight &&
-                    thumbnail.PixelWidth < thumbnail.PixelHeight != isPortrait;
                 double scale = (double)size / Math.Max(thumbnail.PixelWidth, thumbnail.PixelHeight);
                 BitmapSource scaled = scale < 1
                     ? new TransformedBitmap(thumbnail, new ScaleTransform(scale, scale))
                     : thumbnail;
-                return Finish(scaled, isTurned ? 1 : photo.Orientation);
+                return Finish(scaled, 1);
             }
 
             stream.Position = 0;

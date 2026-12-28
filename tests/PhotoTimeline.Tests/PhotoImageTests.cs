@@ -112,10 +112,13 @@ public sealed class PhotoImageTests : IDisposable
         }
     }
 
-    [Fact]
-    public void Thumbnail_already_upright_is_not_turned_again()
+    [Theory]
+    [InlineData(3, 120, 60)]
+    [InlineData(6, 120, 60)]
+    [InlineData(6, 80, 80)]
+    public void Thumbnail_already_upright_is_not_turned_again(int orientation, int width, int height)
     {
-        var photo = Save(6, Stored(1, 120, 60));
+        var photo = Save(orientation, Stored(1, width, height));
 
         Assert.Equal("RGBW", Corners(PhotoImage.Load(photo, 80)!));
     }
