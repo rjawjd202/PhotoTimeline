@@ -21,7 +21,9 @@ $dotnet = Split-Path (Get-Command dotnet).Source
 Copy-Item (Join-Path $dotnet 'LICENSE.txt') (Join-Path $output 'DOTNET-LICENSE.txt')
 Copy-Item (Join-Path $dotnet 'ThirdPartyNotices.txt') (Join-Path $output 'DOTNET-THIRD-PARTY-NOTICES.txt')
 
-Compress-Archive -Path $output -DestinationPath $zip
+# Windows PowerShell 의 Compress-Archive 는 경로를 \ 로 적어 다른 압축 프로그램에서 잘못 풀린다
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $artifacts $name
+if ($LASTEXITCODE -ne 0) { throw 'ZIP 을 만들지 못했습니다.' }
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$zip.sha256", "$hash  $name.zip`n")
 Write-Host "$zip"
