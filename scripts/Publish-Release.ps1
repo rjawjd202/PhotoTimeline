@@ -13,7 +13,7 @@ foreach ($old in @($output, $zip, "$zip.sha256")) {
     if (Test-Path $old) { Remove-Item $old -Recurse -Force }
 }
 
-dotnet publish $project -c Release -r win-x64 --self-contained true -o $output -p:DebugType=none "-p:PathMap=$root=/src" --nologo
+dotnet publish $project -c Release -r win-x64 --self-contained true -o $output --artifacts-path (Join-Path $artifacts 'build') -p:DebugType=none "-p:PathMap=$root=/src" --nologo
 if ($LASTEXITCODE -ne 0) { throw '게시하지 못했습니다.' }
 
 # 함께 배포하는 .NET 런타임의 라이선스
