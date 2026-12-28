@@ -19,6 +19,22 @@ public sealed class AppSettingsTests : IDisposable
         Assert.True(AppSettings.Load(_folder).MapEnabled);
     }
 
+    [Fact]
+    public void Failed_save_is_reported()
+    {
+        new AppSettings { MapEnabled = true }.TrySave(_folder);
+        var path = Path.Combine(_folder, "settings.json");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.False(new AppSettings { MapEnabled = false }.TrySave(_folder));
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{ broken")]

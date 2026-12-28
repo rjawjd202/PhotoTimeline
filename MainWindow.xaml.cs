@@ -52,19 +52,25 @@ public partial class MainWindow : Window
     private void MapOffButton_Click(object sender, RoutedEventArgs e)
     {
         _settings.MapEnabled = false;
-        SaveSettings();
         _mapReady = false;
         MapView.CoreWebView2?.Navigate(BlankUrl);
         MapView.Visibility = Visibility.Hidden;
         MapMessage.Visibility = Visibility.Collapsed;
         MapOffButton.Visibility = Visibility.Collapsed;
         MapConsent.Visibility = Visibility.Visible;
+        SaveSettings();
     }
 
     private void SaveSettings()
     {
-        if (!_settings.TrySave(AppSettings.Folder))
-            StatusText.Text = "지도 설정을 저장하지 못했습니다. 다음에 실행하면 다시 물어봅니다.";
+        if (_settings.TrySave(AppSettings.Folder))
+            return;
+
+        var message = _settings.MapEnabled
+            ? "지도 설정을 저장하지 못했습니다. 다음에 실행하면 지도를 다시 켜야 합니다."
+            : "지도 끄기를 저장하지 못했습니다. 지금은 꺼졌지만, 다음에 실행하면 지도가 다시 켜질 수 있습니다.\n\n" +
+              $"막으려면 아래 폴더의 settings.json 을 삭제하세요.\n{AppSettings.Folder}";
+        MessageBox.Show(this, message, "지도 설정", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void StartMap()
