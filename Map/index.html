@@ -3,10 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src https://tile.openstreetmap.org https://unpkg.com data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://tile.openstreetmap.org data:; base-uri 'none'; form-action 'none'">
     <title>사진 위치</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="leaflet/leaflet.css">
     <style>
         html, body, #map { height: 100%; margin: 0; }
         :root { color-scheme: light dark; --surface: #ffffff; --text: #1b1b1b; --map: #f3f3f3; }
@@ -22,8 +21,7 @@
 <body>
     <div id="map" aria-label="사진 위치 지도"></div>
     <div id="tile-error" hidden>지도 배경을 불러오지 못했습니다.</div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="leaflet/leaflet.js"></script>
     <script src="map.js"></script>
 </body>
 </html>
