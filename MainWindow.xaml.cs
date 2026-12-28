@@ -414,7 +414,7 @@ public partial class MainWindow : Window
             if (_previewCache.TryGetValue(photo, out cached))
                 return cached;
 
-            var bitmap = await Task.Run(() => LoadPreview(photo));
+            var bitmap = await Task.Run(() => PhotoImage.Load(photo, 240));
             if (bitmap is null)
                 return null;
 
@@ -429,45 +429,6 @@ public partial class MainWindow : Window
         finally
         {
             _previewDecoder.Release();
-        }
-    }
-
-    private static BitmapSource? LoadPreview(PhotoEntry photo)
-    {
-        try
-        {
-            using var stream = File.Open(photo.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
-            if (frame.Thumbnail is { } thumbnail)
-            {
-                double scale = 240.0 / Math.Max(thumbnail.PixelWidth, thumbnail.PixelHeight);
-                BitmapSource scaled = scale < 1
-                    ? new TransformedBitmap(thumbnail, new System.Windows.Media.ScaleTransform(scale, scale))
-                    : thumbnail;
-                var cached = new CachedBitmap(scaled, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                cached.Freeze();
-                return cached;
-            }
-
-            bool isPortrait = frame.PixelWidth < frame.PixelHeight;
-            stream.Position = 0;
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            if (isPortrait)
-                bitmap.DecodePixelHeight = 240;
-            else
-                bitmap.DecodePixelWidth = 240;
-            bitmap.StreamSource = stream;
-            bitmap.EndInit();
-            bitmap.Freeze();
-            return bitmap;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                                   or NotSupportedException or ArgumentException or InvalidOperationException
-                                   or FormatException)
-        {
-            return null;
         }
     }
 
