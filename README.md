@@ -1,50 +1,92 @@
-﻿# PhotoTimeline
+﻿# Photo Timeline
 
-사진을 촬영한 순서대로 늘어놓고, 찍은 곳을 지도에서 보여 주는 Windows 앱입니다. 촬영 순서대로 파일 이름을 붙여 복사하거나 바꿀 수도 있습니다.
+사진을 찍은 순서대로 늘어놓고, 어디에서 찍었는지 지도로 보여 주는 Windows 프로그램입니다.
 
 ![사진 목록과 지도](docs/screenshot.png)
 
-예시 사진은 직접 만든 그림이고, 위치는 서울 도심의 임의 좌표입니다.
+<sub>예시 사진은 직접 만든 그림이고, 위치는 서울 도심의 임의 좌표입니다.</sub>
 
-## 설치
+## 이런 일을 할 수 있습니다
 
-1. [Releases](https://github.com/rjawjd202/PhotoTimeline/releases)에서 `PhotoTimeline-버전-win-x64.zip`을 받습니다.
-2. 압축을 풀고 `PhotoTimeline.exe`를 실행합니다. .NET은 따로 설치하지 않아도 됩니다.
+- 여행 사진을 찍은 순서대로 보고, 다닌 길을 지도에서 확인하기
+- 여러 카메라와 휴대폰으로 찍은 사진을 시간순으로 모으기
+- 찍은 순서대로 파일 이름을 붙여 다른 폴더에 복사하기
 
-실행 파일에 코드 서명이 없어 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다. 받은 파일이 맞는지는 함께 올린 SHA-256 값으로 확인할 수 있습니다.
+## 설치하기
+
+1. [다운로드 페이지](https://github.com/rjawjd202/PhotoTimeline/releases/latest)를 엽니다.
+2. 아래쪽 **Assets**에서 이름이 `win-x64.zip`으로 끝나는 파일을 눌러 받습니다. `Source code`는 개발자용이니 받지 않아도 됩니다.
+3. 받은 파일을 마우스 오른쪽 버튼으로 누르고 **압축 풀기**를 고릅니다.
+4. 풀린 폴더에서 **PhotoTimeline**을 두 번 누르면 실행됩니다.
+
+64비트 Windows 10과 11에서 쓸 수 있습니다. 지우고 싶을 때는 폴더를 삭제하면 됩니다.
+
+### "Windows의 PC 보호" 창이 나오면
+
+아직 널리 알려지지 않은 새 프로그램이라 Windows가 한 번 확인하는 것입니다. 위 다운로드 페이지에서 받은 파일이라면 **추가 정보**를 누른 뒤 **실행**을 누르세요.
+
+## 사용하기
+
+1. 사진 파일을 왼쪽 목록에 끌어 놓거나 **사진 추가**를 누릅니다.
+2. 지도를 보려면 **지도 켜기**를 누릅니다. 목록에서 사진을 고르면 찍은 곳으로 이동합니다.
+3. 정리한 사진을 저장하려면 **내보내기**를 누릅니다.
+   - **폴더로 복사**: 원본은 그대로 두고, 순서대로 이름을 붙인 사본을 만듭니다. 보통은 이것을 쓰세요.
+   - **원본 이름 변경**: 원본 파일의 이름을 직접 바꿉니다. 프로그램에서 되돌릴 수 없습니다.
+
+## 자주 묻는 질문
+
+**내 사진이 인터넷에 올라가나요?**
+아니요. 사진 파일은 이 PC 밖으로 보내지 않습니다. 다만 지도를 켜면 지도 그림을 OpenStreetMap에서 받아 오기 때문에, 그 서버가 내 IP 주소와 사진을 찍은 곳 주변을 알 수 있습니다. 그래서 지도는 처음에 꺼져 있고, 언제든 **지도 끄기**로 끌 수 있습니다.
+
+**"GPS 없음"이라고 나와요.**
+사진 파일에 위치가 들어 있지 않은 것입니다. 카메라의 위치 기능을 끄고 찍었거나, 메신저로 주고받은 사진은 위치가 빠져 있는 경우가 많습니다.
+
+**지도가 나오지 않아요.**
+인터넷에 연결되어 있는지 확인하세요. WebView2를 설치하라는 안내가 나오면 [Microsoft 페이지](https://developer.microsoft.com/microsoft-edge/webview2/)에서 받아 설치한 뒤 다시 실행하세요.
+
+**아이폰 사진(HEIC)의 미리보기가 나오지 않아요.**
+Windows에 HEIC를 여는 기능이 없으면 그럴 수 있습니다. Microsoft Store에서 "HEIF 이미지 확장"을 설치해 보세요.
+
+**문제를 알리고 싶어요.**
+[문제 알리기](https://github.com/rjawjd202/PhotoTimeline/issues)에 남겨 주세요. GitHub 계정이 필요합니다. 다른 사람도 볼 수 있으니 개인적인 사진이나 위치는 올리지 마세요.
+
+---
+
+## 개발자 안내
+
+C# · WPF(.NET 10, Fluent 테마)로 만들었고, 지도는 WebView2 안에서 Leaflet으로 그립니다. 사진 정보는 MetadataExtractor로 읽습니다.
+
+### 빌드와 테스트
+
+Windows와 .NET 10 SDK가 필요합니다.
+
+```powershell
+git clone https://github.com/rjawjd202/PhotoTimeline.git
+cd PhotoTimeline
+dotnet run --project .\PhotoTimeline.App.csproj
+dotnet test .\tests\PhotoTimeline.Tests
+```
+
+### 배포 파일 만들기
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Release.ps1
+```
+
+`artifacts` 폴더에 .NET 런타임을 포함한 `win-x64` ZIP과 SHA-256 파일이 생깁니다. 버전은 `PhotoTimeline.App.csproj`의 `Version`을 따릅니다.
+
+### 받은 파일 검증
+
+실행 파일에는 코드 서명이 없습니다. 아래 값이 릴리즈에 함께 올린 `.sha256` 파일의 값과 같은지 비교하세요.
 
 ```powershell
 Get-FileHash .\PhotoTimeline-0.1.0-win-x64.zip -Algorithm SHA256
 ```
 
-- 64비트 Windows 10 · 11
-- 지도를 보려면 인터넷 연결과 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)이 필요합니다. Windows 11에는 들어 있습니다. 없어도 목록과 내보내기는 쓸 수 있습니다.
-- HEIC · AVIF 사진의 미리보기는 Windows에 해당 코덱이 설치되어 있어야 나옵니다.
+### 저장 위치
 
-## 사용
-
-- 사진을 창에 끌어 놓거나 **사진 추가**를 누릅니다.
-- 목록에서 사진을 고르면 지도가 찍은 곳으로 이동합니다.
-- **내보내기**로 촬영 순서대로 이름을 붙여 다른 폴더에 복사하거나, 원본 파일의 이름을 바꿉니다. 원본 이름 변경은 앱에서 되돌릴 수 없습니다.
-
-## 개인정보
-
-- 사진 파일은 어디로도 전송하지 않습니다.
-- 지도는 처음에 꺼져 있습니다. **지도 켜기**를 누르면 사진을 찍은 곳 주변의 지도를 OpenStreetMap 서버에서 받아 오며, 이때 서버가 IP 주소와 그 주변 위치를 알 수 있습니다.
-- 지도를 켠 선택은 이 PC의 `%LocalAppData%\PhotoTimeline`에 저장되고, **지도 끄기**로 언제든 끌 수 있습니다.
-
-## 빌드
-
-.NET 10 SDK가 설치된 Windows에서 실행합니다.
-
-```powershell
-dotnet build .\PhotoTimeline.App.csproj -c Release
-dotnet test .\tests\PhotoTimeline.Tests
-powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Release.ps1
-```
-
-마지막 명령은 배포용 ZIP과 SHA-256 파일을 `artifacts` 폴더에 만듭니다.
+지도 설정과 WebView2 데이터는 `%LocalAppData%\PhotoTimeline`에 저장됩니다.
 
 ## 라이선스
 
-[MIT](LICENSE). 함께 쓰는 소프트웨어의 라이선스는 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있습니다. 지도 데이터는 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors입니다.
+[MIT](LICENSE) 라이선스입니다. 함께 쓰는 소프트웨어의 라이선스는 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있습니다. 지도 데이터는 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors입니다.
