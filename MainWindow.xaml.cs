@@ -2,9 +2,13 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
+
+using Path = System.IO.Path;
 
 namespace PhotoTimeline;
 
@@ -28,6 +32,8 @@ public partial class MainWindow : Window
     private readonly SemaphoreSlim _previewDecoder = new(1);
     private readonly Dictionary<PhotoEntry, PhotoPreview> _previewCache = new(ReferenceEqualityComparer.Instance);
     private readonly Queue<PhotoEntry> _previewOrder = new();
+    private readonly ThumbnailLoader _thumbnails = new(capacity: 300);
+    private readonly Dictionary<Rectangle, CancellationTokenSource> _thumbnailRequests = [];
 
     public MainWindow()
     {
@@ -125,7 +131,7 @@ public partial class MainWindow : Window
                 {
                     if (!args.IsSuccess || await browser.ExecuteScriptAsync("typeof window.showPhotos === 'function'") != "true")
                     {
-                        MapMessage.Text = "지도를 불러올 수 없습니다. 인터넷 연결을 확인하세요.";
+                        MapMessage.Text = "지도를 불러올 수 없습니다.";
                         return;
                     }
 
@@ -324,6 +330,7 @@ public partial class MainWindow : Window
         finally
         {
             _importing = false;
+            EmptyHint.Visibility = _timeline.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateFileButtons();
         }
     }
@@ -351,6 +358,58 @@ public partial class MainWindow : Window
     {
         if (_mapReady && Timeline.SelectedItem is PhotoEntry { Location: not null })
             await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex})");
+    }
+
+    private async void Thumbnail_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        await ShowThumbnailAsync((Rectangle)sender);
+    }
+
+    private async void Thumbnail_Loaded(object sender, RoutedEventArgs e)
+    {
+        await ShowThumbnailAsync((Rectangle)sender);
+    }
+
+    private void Thumbnail_Unloaded(object sender, RoutedEventArgs e)
+    {
+        CancelThumbnail((Rectangle)sender);
+    }
+
+    private void CancelThumbnail(Rectangle target)
+    {
+        if (_thumbnailRequests.Remove(target, out var request))
+            request.Cancel();
+    }
+
+    private async Task ShowThumbnailAsync(Rectangle target)
+    {
+        // 행은 다른 사진에 다시 쓰이므로 이전 그림을 먼저 지운다
+        CancelThumbnail(target);
+        target.Fill = null;
+        if (_closed || !target.IsLoaded || target.DataContext is not PhotoEntry { ReadError: null } photo)
+            return;
+
+        if (!_thumbnails.TryGet(photo, out var bitmap))
+        {
+            using var request = new CancellationTokenSource();
+            _thumbnailRequests[target] = request;
+            try
+            {
+                bitmap = await _thumbnails.LoadAsync(photo, request.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (request.IsCancellationRequested)
+                return;
+
+            _thumbnailRequests.Remove(target);
+        }
+
+        if (bitmap is not null)
+            target.Fill = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
     }
 
     private async void PhotoPreview_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
