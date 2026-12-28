@@ -20,7 +20,7 @@ public sealed class AppSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Failed_save_is_reported()
+    public void Map_stays_off_when_turning_it_off_could_not_be_saved()
     {
         new AppSettings { MapEnabled = true }.TrySave(_folder);
         var path = Path.Combine(_folder, "settings.json");
@@ -28,6 +28,7 @@ public sealed class AppSettingsTests : IDisposable
         try
         {
             Assert.False(new AppSettings { MapEnabled = false }.TrySave(_folder));
+            Assert.False(AppSettings.Load(_folder).MapEnabled);
         }
         finally
         {

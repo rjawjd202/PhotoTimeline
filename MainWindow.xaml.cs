@@ -68,8 +68,7 @@ public partial class MainWindow : Window
 
         var message = _settings.MapEnabled
             ? "지도 설정을 저장하지 못했습니다. 다음에 실행하면 지도를 다시 켜야 합니다."
-            : "지도 끄기를 저장하지 못했습니다. 지금은 꺼졌지만, 다음에 실행하면 지도가 다시 켜질 수 있습니다.\n\n" +
-              $"막으려면 아래 폴더의 settings.json 을 삭제하세요.\n{AppSettings.Folder}";
+            : "지도는 껐지만 설정을 저장하지 못했습니다. 다음에 실행했을 때 지도가 켜져 있으면 다시 꺼 주세요.";
         MessageBox.Show(this, message, "지도 설정", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

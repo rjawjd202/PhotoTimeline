@@ -15,7 +15,9 @@ internal sealed class AppSettings
     {
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(PathIn(folder))) ?? new AppSettings();
+            // 고쳐 쓸 수 없는 파일이면 끄기를 저장하지 못한 것일 수 있어, 켜져 있어도 믿지 않는다
+            using var stream = new FileStream(PathIn(folder), FileMode.Open, FileAccess.ReadWrite);
+            return JsonSerializer.Deserialize<AppSettings>(stream) ?? new AppSettings();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
