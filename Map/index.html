@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src https://tile.openstreetmap.org https://unpkg.com data:; base-uri 'none'; form-action 'none'">
+    <title>사진 위치</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <style>
+        html, body, #map { height: 100%; margin: 0; }
+        .leaflet-container { background: #f4f1ea; font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-bar a { background: #fffdf8; color: #2b2621; }
+        .photo-preview { margin-bottom: 6px; }
+        .photo-preview img { display: block; max-width: 220px; max-height: 165px; border-radius: 5px; }
+        #tile-error { position: absolute; z-index: 1000; top: 12px; left: 54px; padding: 8px 12px;
+                      background: #fffdf8; color: #2b2621; border-radius: 4px; font: 13px sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="map" aria-label="사진 위치 지도"></div>
+    <div id="tile-error" hidden>지도 배경을 불러오지 못했습니다.</div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="map.js"></script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
+
+namespace PhotoTimeline;
+
+public partial class MainWindow : Window
+{
+    private const string MapHost = "photo-timeline.example";
+    private const string MapUrl = "https://" + MapHost + "/index.html";
+    private readonly Dictionary<string, PhotoEntry> _photos = new(StringComparer.OrdinalIgnoreCase);
+    private PhotoEntry[] _timeline = [];
+    private bool _importing;
+    private bool _exporting;
+    private bool IsBusy => _importing || _exporting;
+    private bool _mapReady;
+    private bool _closed;
+    private int _mapRevision;
+    private int _mapPreviewRequest;
+    private const int PreviewCacheCapacity = 32;
+    private readonly SemaphoreSlim _previewDecoder = new(1);
+    private readonly Dictionary<PhotoEntry, PhotoPreview> _previewCache = new(ReferenceEqualityComparer.Instance);
+    private readonly Queue<PhotoEntry> _previewOrder = new();
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Loaded += InitializeMap;
+    }
+
+    private async void InitializeMap(object sender, RoutedEventArgs e)
+    {
+        Loaded -= InitializeMap;
+        try
+        {
+            string profile = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "PhotoTimeline", "WebView2");
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
+            if (_closed)
+                return;
+
+            await MapView.EnsureCoreWebView2Async(environment);
+            if (_closed)
+                return;
+
+            var browser = MapView.CoreWebView2;
+            browser.Settings.UserAgent += " PhotoTimeline/1.0 (+https://github.com/rjawjd202/PhotoTimeline)";
+            browser.Settings.AreHostObjectsAllowed = false;
+            browser.WebMessageReceived += MapPreviewRequested;
+            browser.NavigationStarting += (_, args) => args.Cancel = args.Uri != MapUrl;
+            browser.NewWindowRequested += (_, args) =>
+            {
+                args.Handled = true;
+                if (args.Uri == "https://www.openstreetmap.org/copyright")
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(args.Uri) { UseShellExecute = true });
+            };
+            browser.SetVirtualHostNameToFolderMapping(
+                MapHost, Path.Combine(AppContext.BaseDirectory, "Map"), CoreWebView2HostResourceAccessKind.Deny);
+            browser.NavigationCompleted += async (_, args) =>
+            {
+                if (_closed)
+                    return;
+
+                try
+                {
+                    if (!args.IsSuccess || await browser.ExecuteScriptAsync("typeof window.showPhotos === 'function'") != "true")
+                    {
+                        MapMessage.Text = "지도를 불러올 수 없습니다. 인터넷 연결을 확인하세요.";
+                        return;
+                    }
+
+                    if (_closed)
+                        return;
+
+                    _mapReady = true;
+                    MapMessage.Visibility = Visibility.Collapsed;
+                    MapView.Visibility = Visibility.Visible;
+                    await RefreshMapAsync();
+                    if (Timeline.SelectedItem is PhotoEntry { Location: not null })
+                        await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex})");
+                }
+                catch (Exception ex)
+                {
+                    ShowMapError(ex);
+                }
+            };
+            browser.Navigate(MapUrl);
+        }
+        catch (Exception ex)
+        {
+            ShowMapError(ex);
+        }
+    }
+
+    private void ShowMapError(Exception error)
+    {
+        if (_closed)
+            return;
+
+        _mapReady = false;
+        MapView.Visibility = Visibility.Hidden;
+        MapMessage.Visibility = Visibility.Visible;
+        MapMessage.Text = "지도를 불러올 수 없습니다.";
+        MapMessage.ToolTip = error.Message;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        MapView.Dispose();
+        base.OnClosed(e);
+    }
+
+    private async void ImportButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "사진|*.jpg;*.jpeg;*.heic;*.heif;*.png;*.tif;*.tiff;*.webp;*.avif|모든 파일|*.*"
+        };
+        if (dialog.ShowDialog(this) == true)
+            await ImportAsync(dialog.FileNames);
+    }
+
+    private void UpdateFileButtons()
+    {
+        ImportButton.IsEnabled = !IsBusy;
+        ExportButton.IsEnabled = !IsBusy && _timeline.Length > 0;
+    }
+
+    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ExportButton.IsEnabled || ExportButton.ContextMenu is not { } menu)
+            return;
+
+        menu.PlacementTarget = ExportButton;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private async void ExportCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsBusy || _timeline.Length == 0)
+            return;
+
+        var dialog = new OpenFolderDialog { Title = "사진을 내보낼 폴더 선택" };
+        if (dialog.ShowDialog(this) == true)
+            await ExportAsync(dialog.FolderName);
+    }
+
+    private async void ExportRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsBusy || _timeline.Length == 0)
+            return;
+
+        var choice = MessageBox.Show(this,
+            $"타임라인의 사진 {_timeline.Length}장에 대해 각 원본 폴더에서 파일 이름을 변경할까요?",
+            "원본 이름 변경", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (choice == MessageBoxResult.Yes)
+            await ExportAsync(null);
+    }
+
+    private async Task ExportAsync(string? folder)
+    {
+        var snapshot = _timeline;
+        _exporting = true;
+        UpdateFileButtons();
+        StatusText.Text = folder is null ? "원본 이름을 변경하는 중…" : "사진을 복사하는 중…";
+        StatusText.ToolTip = null;
+        try
+        {
+            var result = await Task.Run(() => PhotoExport.Run(snapshot, folder));
+            if (folder is null && result.Changed > 0)
+            {
+                var selectedIndex = Timeline.SelectedIndex;
+                _photos.Clear();
+                foreach (var photo in result.Photos)
+                    _photos.Add(photo.FilePath, photo);
+
+                _timeline = result.Photos;
+                Timeline.ItemsSource = _timeline;
+                await RefreshMapAsync();
+                Timeline.SelectedIndex = selectedIndex;
+            }
+
+            StatusText.Text = (folder is null ? $"이름 변경 {result.Changed}장 · 기존 이름 {result.Unchanged}장"
+                                             : $"복사 {result.Changed}장") + $" · 실패 {result.Errors.Count}장";
+            if (result.Errors.Count > 0)
+                StatusText.ToolTip = string.Join(Environment.NewLine, result.Errors.Take(10));
+        }
+        finally
+        {
+            _exporting = false;
+            UpdateFileButtons();
+        }
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_exporting)
+            e.Cancel = true;
+    }
+
+    private void Timeline_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = !IsBusy && e.Data.GetDataPresent(DataFormats.FileDrop)
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void Timeline_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+            await ImportAsync(files);
+    }
+
+    private async Task ImportAsync(string[] paths)
+    {
+        if (IsBusy)
+            return;
+
+        string[] incoming = paths.Where(path => !_photos.ContainsKey(path) && !Directory.Exists(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (incoming.Length == 0)
+            return;
+
+        _importing = true;
+        UpdateFileButtons();
+        StatusText.ToolTip = null;
+        StatusText.Text = $"사진 {incoming.Length}개를 읽는 중…";
+        try
+        {
+            var entries = await Task.Run(() => incoming.Select(PhotoEntry.Read).ToArray());
+            if (_closed)
+                return;
+
+            foreach (var entry in entries)
+                _photos[entry.FilePath] = entry;
+
+            _timeline = _photos.Values
+                .OrderBy(photo => photo.CapturedAt is null)
+                .ThenBy(photo => photo.CapturedAt)
+                .ThenBy(photo => photo.FilePath, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            Timeline.ItemsSource = _timeline;
+            StatusText.Text = $"사진 {_timeline.Length}개 · 촬영 날짜 {_timeline.Count(photo => photo.CapturedAt.HasValue)}개" +
+                              $" · GPS {_timeline.Count(photo => photo.Location is not null)}개" +
+                              $" · 읽기 실패 {_timeline.Count(photo => photo.ReadError is not null)}개";
+            await RefreshMapAsync();
+        }
+        finally
+        {
+            _importing = false;
+            UpdateFileButtons();
+        }
+    }
+
+    private Task RefreshMapAsync()
+    {
+        if (!_mapReady)
+            return Task.CompletedTask;
+
+        var points = _timeline.Select((photo, index) => new { photo, index })
+            .Where(item => item.photo.Location.HasValue)
+            .Select(item => new
+            {
+                id = item.index,
+                lat = item.photo.Location!.Value.Latitude,
+                lng = item.photo.Location!.Value.Longitude,
+                name = item.photo.FileName,
+                time = item.photo.CaptureText,
+                dated = item.photo.CapturedAt.HasValue
+            });
+        return ExecuteMapAsync($"window.showPhotos({JsonSerializer.Serialize(points)}, {++_mapRevision})");
+    }
+
+    private async void Timeline_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_mapReady && Timeline.SelectedItem is PhotoEntry { Location: not null })
+            await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex})");
+    }
+
+    private async void PhotoPreview_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: PhotoEntry photo } row || _previewCache.ContainsKey(photo))
+            return;
+
+        bool IsCurrent() => !_closed && row.IsMouseOver && ReferenceEquals(row.DataContext, photo);
+        // Use the tooltip's existing hover delay to load the image before it opens.
+        await Task.Delay(100);
+        if (IsCurrent())
+            await GetPreviewAsync(photo, IsCurrent);
+    }
+
+    private async void PhotoPreview_Opening(object sender, ToolTipEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: PhotoEntry photo } row)
+            return;
+
+        var preview = new StackPanel { MaxWidth = 240 };
+        var loading = new TextBlock { Text = "미리보기 불러오는 중…" };
+        preview.Children.Add(loading);
+        preview.Children.Add(new TextBlock
+        {
+            Text = photo.FileName,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 4, 0, 0)
+        });
+        row.ToolTip = preview;
+
+        bool IsCurrent() => !_closed && ReferenceEquals(row.DataContext, photo) &&
+            ReferenceEquals(row.ToolTip, preview);
+
+        var bitmap = (await GetPreviewAsync(photo, IsCurrent))?.Bitmap;
+        if (!IsCurrent())
+            return;
+
+        if (bitmap is null)
+        {
+            loading.Text = "미리보기를 열 수 없습니다.";
+            return;
+        }
+
+        preview.Children.RemoveAt(0);
+        preview.Children.Insert(0, new Image { Source = bitmap, MaxWidth = 240, MaxHeight = 180 });
+    }
+
+    private sealed class PhotoPreview(BitmapSource bitmap)
+    {
+        private Task<string>? _mapData;
+        public BitmapSource Bitmap { get; } = bitmap;
+
+        public Task<string> GetMapDataAsync() => _mapData ??= Task.Run(() => EncodePreview(Bitmap));
+    }
+
+    private async Task<PhotoPreview?> GetPreviewAsync(PhotoEntry photo, Func<bool> isCurrent)
+    {
+        if (_previewCache.TryGetValue(photo, out var cached))
+            return cached;
+
+        await _previewDecoder.WaitAsync();
+        try
+        {
+            if (!isCurrent())
+                return null;
+            if (_previewCache.TryGetValue(photo, out cached))
+                return cached;
+
+            var bitmap = await Task.Run(() => LoadPreview(photo));
+            if (bitmap is null)
+                return null;
+
+            var preview = new PhotoPreview(bitmap);
+            if (_previewOrder.Count == PreviewCacheCapacity)
+                _previewCache.Remove(_previewOrder.Dequeue());
+
+            _previewCache.Add(photo, preview);
+            _previewOrder.Enqueue(photo);
+            return preview;
+        }
+        finally
+        {
+            _previewDecoder.Release();
+        }
+    }
+
+    private static BitmapSource? LoadPreview(PhotoEntry photo)
+    {
+        try
+        {
+            using var stream = File.Open(photo.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+            if (frame.Thumbnail is { } thumbnail)
+            {
+                double scale = 240.0 / Math.Max(thumbnail.PixelWidth, thumbnail.PixelHeight);
+                BitmapSource scaled = scale < 1
+                    ? new TransformedBitmap(thumbnail, new System.Windows.Media.ScaleTransform(scale, scale))
+                    : thumbnail;
+                var cached = new CachedBitmap(scaled, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                cached.Freeze();
+                return cached;
+            }
+
+            bool isPortrait = frame.PixelWidth < frame.PixelHeight;
+            stream.Position = 0;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            if (isPortrait)
+                bitmap.DecodePixelHeight = 240;
+            else
+                bitmap.DecodePixelWidth = 240;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                   or NotSupportedException or ArgumentException or InvalidOperationException
+                                   or FormatException)
+        {
+            return null;
+        }
+    }
+
+    private async void MapPreviewRequested(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!_mapReady || e.Source != MapUrl)
+            return;
+
+        using var request = JsonDocument.Parse(e.WebMessageAsJson);
+        var message = request.RootElement;
+        if (message.ValueKind != JsonValueKind.Object ||
+            !message.TryGetProperty("revision", out var revision) ||
+            revision.ValueKind != JsonValueKind.Number || !revision.TryGetInt32(out int version) ||
+            version != _mapRevision ||
+            !message.TryGetProperty("id", out var index) ||
+            index.ValueKind != JsonValueKind.Number || !index.TryGetInt32(out int id) ||
+            id < 0 || id >= _timeline.Length || _timeline[id].Location is null)
+            return;
+
+        int requestId = ++_mapPreviewRequest;
+        bool IsCurrent() => !_closed && _mapReady && version == _mapRevision && requestId == _mapPreviewRequest;
+        var preview = await GetPreviewAsync(_timeline[id], IsCurrent);
+        if (!IsCurrent())
+            return;
+
+        var dataUrl = preview is null ? null : await preview.GetMapDataAsync();
+        if (IsCurrent())
+            await ExecuteMapAsync($"window.showPreview({version}, {id}, {JsonSerializer.Serialize(dataUrl)})");
+    }
+
+    private static string EncodePreview(BitmapSource bitmap)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = new MemoryStream();
+        encoder.Save(output);
+        return "data:image/png;base64," + Convert.ToBase64String(output.GetBuffer(), 0, (int)output.Length);
+    }
+
+    private void PhotoPreview_Closing(object sender, ToolTipEventArgs e)
+    {
+        if (sender is ListBoxItem row)
+            row.ClearValue(ToolTipProperty);
+    }
+
+    private async Task ExecuteMapAsync(string script)
+    {
+        try
+        {
+            await MapView.ExecuteScriptAsync(script);
+        }
+        catch (Exception ex)
+        {
+            ShowMapError(ex);
+        }
+    }
+}
