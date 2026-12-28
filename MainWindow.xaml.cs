@@ -284,10 +284,14 @@ public partial class MainWindow : Window
             return;
 
         int excluded = _timeline.Count(photo => photo.ReadError is not null);
-        var message = $"사진 {_timeline.Length - excluded}장의 원본 파일 이름을 변경할까요?\n\n" +
-                      "앱에서 되돌릴 수 없습니다. 일부만 변경될 수도 있습니다.";
+        int included = _timeline.Length - excluded;
+        var first = _timeline.First(photo => photo.ReadError is null);
+        var message = $"사진 {included}장의 원본 파일 이름을 변경할까요?\n\n" +
+                      $"예: {first.FileName} → {PhotoExport.GetNewName(first, 1, included)}\n\n" +
+                      "사본을 만들지 않고 원본의 이름을 바로 바꿉니다. 앱에서 되돌릴 수 없고, 일부만 변경될 수도 있습니다.\n" +
+                      "원본을 그대로 두려면 [아니요]를 누르고 '폴더로 복사'를 쓰세요.";
         if (excluded > 0)
-            message += $"\n읽지 못한 파일 {excluded}개는 변경하지 않습니다.";
+            message += $"\n\n읽지 못한 파일 {excluded}개는 변경하지 않습니다.";
 
         var choice = MessageBox.Show(this,
             message,
@@ -417,10 +421,6 @@ public partial class MainWindow : Window
 
     private async void Timeline_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_mapReady && Timeline.SelectedItem is PhotoEntry { Location: not null })
-            await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex}, {(zoomIn ? "true" : "false")})");
-    }
-    {
         // 화살표 키로 훑어볼 때는 보고 있던 배율을 유지한다
         bool zoomIn = _selectingByMouse;
         _selectingByMouse = false;
@@ -437,6 +437,10 @@ public partial class MainWindow : Window
     }
 
     private async Task FocusSelectedPhotoAsync(bool zoomIn)
+    {
+        if (_mapReady && Timeline.SelectedItem is PhotoEntry { Location: not null })
+            await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex}, {(zoomIn ? "true" : "false")})");
+    }
 
     private async void Thumbnail_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {

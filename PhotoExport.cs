@@ -7,6 +7,15 @@ internal static class PhotoExport
 {
     internal sealed record Result(PhotoEntry[] Photos, int Changed, int Unchanged, int Excluded, List<string> Errors);
 
+    // 촬영 시각과 순번으로 만든 이름. 예: 2026-05-01_09-00-00_0001.jpg
+    public static string GetNewName(PhotoEntry photo, int number, int count)
+    {
+        var stamp = photo.CapturedAt?.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) ?? "undated";
+        int width = Math.Max(4, count.ToString(CultureInfo.InvariantCulture).Length);
+        var sequence = number.ToString($"D{width}", CultureInfo.InvariantCulture);
+        return $"{stamp}_{sequence}{Path.GetExtension(photo.FilePath)}";
+    }
+
     public static Result Run(PhotoEntry[] timeline, string? folder)
     {
         var photos = (PhotoEntry[])timeline.Clone();
@@ -17,7 +26,6 @@ internal static class PhotoExport
         // 사진으로 읽지 못한 파일은 건드리지 않는다
         int included = timeline.Count(photo => photo.ReadError is null);
         int number = 0;
-        int numberWidth = Math.Max(4, included.ToString(CultureInfo.InvariantCulture).Length);
 
         for (int index = 0; index < timeline.Length; index++)
         {
@@ -29,11 +37,9 @@ internal static class PhotoExport
             try
             {
                 var directory = folder ?? Path.GetDirectoryName(photo.FilePath)!;
-                var stamp = photo.CapturedAt?.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)
-                    ?? "undated";
-                var sequence = number.ToString($"D{numberWidth}", CultureInfo.InvariantCulture);
-                var stem = $"{stamp}_{sequence}";
-                var extension = Path.GetExtension(photo.FilePath);
+                var newName = GetNewName(photo, number, included);
+                var stem = Path.GetFileNameWithoutExtension(newName);
+                var extension = Path.GetExtension(newName);
 
                 for (int collision = 0; ; collision++)
                 {

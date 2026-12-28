@@ -103,9 +103,38 @@
                 <Button x:Name="ExportButton" Click="ExportButton_Click" Style="{StaticResource ToolbarButton}"
                         Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="내보내기" IsEnabled="False">
                     <Button.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="폴더로 복사…" Click="ExportCopy_Click"/>
-                            <MenuItem Header="원본 이름 변경…" Click="ExportRename_Click"/>
+                        <ContextMenu FontSize="12">
+                            <MenuItem Click="ExportCopy_Click" AutomationProperties.Name="폴더로 복사…" AutomationProperties.HelpText="원본은 그대로 두고, 고른 폴더에 새 이름의 사본을 만듭니다. 처음이라면 이 방법을 권합니다.">
+                                <MenuItem.Header>
+                                    <DockPanel Margin="0,6">
+                                        <TextBlock Style="{StaticResource Icon}" Margin="0,2,12,0" FontSize="16" VerticalAlignment="Top" Text="&#xE8C8;"/>
+                                        <StackPanel Width="270">
+                                            <TextBlock Text="폴더로 복사…" FontWeight="SemiBold"/>
+                                            <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       Text="원본은 그대로 두고, 고른 폴더에 새 이름의 사본을 만듭니다. 처음이라면 이 방법을 권합니다."/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Click="ExportRename_Click" AutomationProperties.Name="원본 이름 변경…" AutomationProperties.HelpText="사본 없이 지금 있는 파일의 이름을 바로 바꿉니다. 앱에서 되돌릴 수 없습니다.">
+                                <MenuItem.Header>
+                                    <DockPanel Margin="0,6">
+                                        <TextBlock Style="{StaticResource Icon}" Margin="0,2,12,0" FontSize="16" VerticalAlignment="Top" Text="&#xE8AC;"/>
+                                        <StackPanel Width="270">
+                                            <TextBlock Text="원본 이름 변경…" FontWeight="SemiBold"/>
+                                            <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       Text="사본 없이 지금 있는 파일의 이름을 바로 바꿉니다. 앱에서 되돌릴 수 없습니다."/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem IsHitTestVisible="False" Focusable="False">
+                                <MenuItem.Header>
+                                    <TextBlock Width="298" Margin="0,4" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="두 방법 모두 찍은 날짜 · 시각 · 순서로 이름을 붙입니다.&#x0a;예: 2026-05-01_09-00-00_0001.jpg"/>
+                                </MenuItem.Header>
+                            </MenuItem>
                         </ContextMenu>
                     </Button.ContextMenu>
                     <StackPanel Orientation="Horizontal">
@@ -247,6 +276,7 @@
                         <Setter Property="FontSize" Value="12"/>
                         <Setter Property="ToolTip" Value="사진 미리보기"/>
                         <Setter Property="ToolTipService.InitialShowDelay" Value="400"/>
+                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TimelineItem_MouseDown"/>
                         <EventSetter Event="MouseEnter" Handler="PhotoPreview_MouseEnter"/>
                         <EventSetter Event="ToolTipOpening" Handler="PhotoPreview_Opening"/>
                         <EventSetter Event="ToolTipClosing" Handler="PhotoPreview_Closing"/>
@@ -276,7 +306,6 @@
                 <TextBlock Margin="0,8,0,0" Text="또는 왼쪽 위의 사진 추가를 누르세요." TextAlignment="Center" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
-                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TimelineItem_MouseDown"/>
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="Transparent"/>
             <Border Grid.Column="2" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,1">
