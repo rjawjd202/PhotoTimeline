@@ -15,6 +15,7 @@ tiles.on("load", () => { tileError.hidden = !failedTiles; });
 const photoLayer = L.featureGroup().addTo(map);
 const markers = new Map();
 let mapRevision = 0;
+let showingAll = false;
 
 window.showPhotos = (photos, revision) => {
     mapRevision = revision;
@@ -54,10 +55,23 @@ window.showPhotos = (photos, revision) => {
         markers.set(photo.id, marker);
     }
 
+    showingAll = true;
+    fitAll();
+};
+
+function fitAll() {
     const bounds = photoLayer.getBounds();
     if (bounds.isValid())
-        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
-};
+        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15, animate: false });
+}
+
+// 처음에는 창 크기가 정해지기 전에 불릴 수 있어, 지도를 움직이기 전까지는 크기가 바뀌면 다시 맞춘다
+map.on("resize", () => {
+    if (showingAll)
+        fitAll();
+});
+for (const type of ["pointerdown", "wheel", "keydown"])
+    map.getContainer().addEventListener(type, () => { showingAll = false; }, { capture: true, passive: true });
 
 window.showPreview = (revision, id, dataUrl) => {
     if (revision !== mapRevision)
@@ -85,12 +99,13 @@ window.showPreview = (revision, id, dataUrl) => {
     preview.replaceChildren(image);
 };
 
-window.focusPhoto = (id) => {
+window.focusPhoto = (id, zoomIn) => {
     const marker = markers.get(id);
     if (!marker)
         return;
 
+    showingAll = false;
     // 이동 애니메이션 중에 팝업을 열면 Leaflet 이 이동을 멈춰 팝업이 화면 밖에 걸린다
-    map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15), { animate: false });
+    map.setView(marker.getLatLng(), zoomIn ? Math.max(map.getZoom(), 15) : map.getZoom(), { animate: false });
     marker.openPopup();
 };

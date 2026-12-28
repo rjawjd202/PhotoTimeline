@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private bool _mapStarted;
     private bool _mapReady;
     private bool _closed;
+    private bool _selectingByMouse;
     private int _mapRevision;
     private int _mapPreviewRequest;
     private const int PreviewCacheCapacity = 32;
@@ -200,8 +202,7 @@ public partial class MainWindow : Window
                     MapMessage.Visibility = Visibility.Collapsed;
                     MapView.Visibility = Visibility.Visible;
                     await RefreshMapAsync();
-                    if (Timeline.SelectedItem is PhotoEntry { Location: not null })
-                        await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex})");
+                    await FocusSelectedPhotoAsync(zoomIn: true);
                 }
                 catch (Exception ex)
                 {
@@ -417,8 +418,25 @@ public partial class MainWindow : Window
     private async void Timeline_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_mapReady && Timeline.SelectedItem is PhotoEntry { Location: not null })
-            await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex})");
+            await ExecuteMapAsync($"window.focusPhoto({Timeline.SelectedIndex}, {(zoomIn ? "true" : "false")})");
     }
+    {
+        // 화살표 키로 훑어볼 때는 보고 있던 배율을 유지한다
+        bool zoomIn = _selectingByMouse;
+        _selectingByMouse = false;
+        await FocusSelectedPhotoAsync(zoomIn);
+    }
+
+    private async void TimelineItem_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // 이미 선택된 사진을 누르면 SelectionChanged 가 오지 않는다
+        if (sender is ListBoxItem { IsSelected: true })
+            await FocusSelectedPhotoAsync(zoomIn: true);
+        else
+            _selectingByMouse = true;
+    }
+
+    private async Task FocusSelectedPhotoAsync(bool zoomIn)
 
     private async void Thumbnail_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
