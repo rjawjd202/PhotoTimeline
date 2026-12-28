@@ -72,10 +72,24 @@ public partial class MainWindow : Window
         if (_settings.TrySave(AppSettings.Folder))
             return;
 
-        var message = _settings.MapEnabled
-            ? "지도 설정을 저장하지 못했습니다. 다음에 실행하면 지도를 다시 켜야 합니다."
-            : "지도는 껐지만 설정을 저장하지 못했습니다. 다음에 실행했을 때 지도가 켜져 있으면 다시 꺼 주세요.";
-        MessageBox.Show(this, message, "지도 설정", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (_settings.MapEnabled)
+        {
+            MessageBox.Show(this, "지도 설정을 저장하지 못했습니다. 다음에 실행하면 지도를 다시 켜야 합니다.",
+                "지도 설정", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        while (MessageBox.Show(this,
+                   "지도는 껐지만 설정을 저장하지 못했습니다. 이대로 두면 다음에 실행했을 때 지도가 다시 켜질 수 있습니다.\n\n다시 저장할까요?",
+                   "지도 설정", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+        {
+            if (_settings.TrySave(AppSettings.Folder))
+            {
+                MessageBox.Show(this, "저장했습니다. 다음에 실행해도 지도는 꺼져 있습니다.",
+                    "지도 설정", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+        }
     }
 
     private void StartMap()
