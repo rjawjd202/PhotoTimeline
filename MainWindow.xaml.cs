@@ -124,7 +124,8 @@ public partial class MainWindow : Window
                 return;
 
             var browser = MapView.CoreWebView2;
-            browser.Settings.UserAgent += " PhotoTimeline/1.0 (+https://github.com/rjawjd202/PhotoTimeline)";
+            var version = typeof(App).Assembly.GetName().Version!.ToString(3);
+            browser.Settings.UserAgent += $" PhotoTimeline/{version} (+https://github.com/rjawjd202/PhotoTimeline)";
             browser.Settings.AreHostObjectsAllowed = false;
             browser.WebMessageReceived += MapPreviewRequested;
             browser.NavigationStarting += (_, args) => args.Cancel = args.Uri != BlankUrl && (args.Uri != MapUrl || !_settings.MapEnabled);
@@ -183,7 +184,9 @@ public partial class MainWindow : Window
         _mapReady = false;
         MapView.Visibility = Visibility.Hidden;
         MapMessage.Visibility = Visibility.Visible;
-        MapMessage.Text = "지도를 불러올 수 없습니다.";
+        MapMessage.Text = error is WebView2RuntimeNotFoundException
+            ? "지도를 표시하려면 Microsoft Edge WebView2 Runtime 을 설치한 뒤 앱을 다시 실행하세요."
+            : "지도를 불러올 수 없습니다.";
         MapMessage.ToolTip = error.Message;
     }
 

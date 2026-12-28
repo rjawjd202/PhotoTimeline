@@ -82,6 +82,7 @@
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,1">
                 <Grid>
                     <TextBlock x:Name="MapMessage" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="24" TextWrapping="Wrap"
                                Text="지도를 불러오는 중…" Visibility="Collapsed"/>
                     <StackPanel x:Name="MapConsent" MaxWidth="420" Margin="24" VerticalAlignment="Center">
                         <TextBlock Text="지도에서 사진 위치 보기" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
