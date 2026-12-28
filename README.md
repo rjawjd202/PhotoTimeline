@@ -4,7 +4,7 @@
 
 ## 빌드
 
-.NET 8 SDK가 설치된 Windows에서 실행합니다.
+.NET 10 SDK가 설치된 Windows에서 실행합니다.
 
 ```powershell
 dotnet build .\PhotoTimeline.App.csproj -c Release

@@ -1,24 +1,22 @@
-<Window x:Class="PhotoTimeline.MainWindow" Icon="Assets/App.ico"
+﻿<Window x:Class="PhotoTimeline.MainWindow" Icon="Assets/App.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="사진 타임라인" Width="1180" Height="760" MinWidth="800" MinHeight="500"
-        Background="{StaticResource WindowBackgroundBrush}" FontFamily="Segoe UI, Malgun Gothic"
-        Foreground="{StaticResource StrongTextBrush}">
+        FontFamily="Segoe UI, Malgun Gothic">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Border Padding="12,6" Background="{StaticResource PanelBackgroundBrush}"
-                BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1">
+        <Border Padding="12,8">
             <DockPanel LastChildFill="False">
                 <Button x:Name="ImportButton" DockPanel.Dock="Right" Click="ImportButton_Click"
-                        Style="{StaticResource ToolbarButtonStyle}" VerticalAlignment="Center"
+                        Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center"
                         ToolTip="사진을 선택하거나 목록에 끌어 놓으세요." Content="사진 추가"/>
                 <Button x:Name="ExportButton" DockPanel.Dock="Right" Click="ExportButton_Click"
-                        Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0"
+                        VerticalAlignment="Center" Margin="0,0,8,0"
                         Content="내보내기" IsEnabled="False">
                     <Button.ContextMenu>
                         <ContextMenu>
@@ -36,61 +34,43 @@
                 <ColumnDefinition Width="*" MinWidth="350"/>
             </Grid.ColumnDefinitions>
             <ListBox x:Name="Timeline" AllowDrop="True" DragOver="Timeline_DragOver" Drop="Timeline_Drop"
-                     SelectionChanged="Timeline_SelectionChanged" BorderThickness="0" Padding="0"
-                     Background="{StaticResource PanelBackgroundBrush}" Foreground="{StaticResource StrongTextBrush}"
+                     SelectionChanged="Timeline_SelectionChanged" BorderThickness="0" Padding="4,0"
+                     Background="Transparent"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.VirtualizationMode="Recycling">
                 <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="ToolTip" Value="사진 미리보기"/>
                         <Setter Property="ToolTipService.InitialShowDelay" Value="400"/>
                         <EventSetter Event="MouseEnter" Handler="PhotoPreview_MouseEnter"/>
                         <EventSetter Event="ToolTipOpening" Handler="PhotoPreview_Opening"/>
                         <EventSetter Event="ToolTipClosing" Handler="PhotoPreview_Closing"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Row" Background="Transparent" BorderBrush="{StaticResource PanelBorderBrush}"
-                                            BorderThickness="0,0,0,1">
-                                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Row" Property="Background" Value="{StaticResource WindowBackgroundBrush}"/>
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Row" Property="Background" Value="#E5EEFB"/>
-                                        </Trigger>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="10,8">
+                        <StackPanel Margin="4,2">
                             <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Margin="0,2,0,0" Text="{Binding CaptureText}" Foreground="{StaticResource MutedTextBrush}"/>
-                            <TextBlock Text="{Binding LocationText}" FontSize="11" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Margin="0,2,0,0" Text="{Binding CaptureText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock Text="{Binding LocationText}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="{StaticResource WindowBackgroundBrush}"/>
-            <Grid Grid.Column="2">
-                <TextBlock x:Name="MapMessage" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Text="지도를 불러오는 중…"/>
-                <wv:WebView2 x:Name="MapView" Visibility="Hidden"/>
-            </Grid>
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="Transparent"/>
+            <Border Grid.Column="2" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,1">
+                <Grid>
+                    <TextBlock x:Name="MapMessage" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Text="지도를 불러오는 중…"/>
+                    <wv:WebView2 x:Name="MapView" Visibility="Hidden"/>
+                </Grid>
+            </Border>
         </Grid>
-        <TextBlock x:Name="StatusText" Grid.Row="2" Padding="12,6" Background="{StaticResource PanelBackgroundBrush}"
-                   Foreground="{StaticResource MutedTextBrush}"
+        <TextBlock x:Name="StatusText" Grid.Row="2" Padding="12,6"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Text="추가된 사진이 없습니다."/>
     </Grid>
 </Window>
