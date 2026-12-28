@@ -122,4 +122,5 @@ Get-FileHash .\PhotoTimeline-0.1.0-win-x64.zip -Algorithm SHA256
 
 ## 라이선스
 
-[MIT](LICENSE) 라이선스입니다. 함께 쓰는 소프트웨어의 라이선스는 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있습니다. 지도 데이터는 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors입니다.
+[MIT](LICENSE) 라이선스입니다. 함께 쓰는 소프트웨어의 라이선스는 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있습니다. 
+지도 데이터는 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors입니다.
