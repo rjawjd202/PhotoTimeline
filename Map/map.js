@@ -90,6 +90,7 @@ window.focusPhoto = (id) => {
     if (!marker)
         return;
 
-    map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15));
+    // 이동 애니메이션 중에 팝업을 열면 Leaflet 이 이동을 멈춰 팝업이 화면 밖에 걸린다
+    map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15), { animate: false });
     marker.openPopup();
 };
