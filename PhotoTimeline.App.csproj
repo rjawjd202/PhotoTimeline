@@ -5,8 +5,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>PhotoTimeline</AssemblyName>
     <Version>0.1.0</Version>
-    <Product>PhotoTimeline</Product>
-    <AssemblyTitle>PhotoTimeline</AssemblyTitle>
+    <Product>Photo Timeline</Product>
+    <AssemblyTitle>Photo Timeline</AssemblyTitle>
     <SatelliteResourceLanguages>ko;en</SatelliteResourceLanguages>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <Nullable>enable</Nullable>

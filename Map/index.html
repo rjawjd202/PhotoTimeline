@@ -10,12 +10,13 @@
         html, body, #map { height: 100%; margin: 0; }
         :root { color-scheme: light dark; --surface: #ffffff; --text: #1b1b1b; --map: #f3f3f3; }
         @media (prefers-color-scheme: dark) { :root { --surface: #2c2c2c; --text: #ffffff; --map: #202020; } }
+        .leaflet-popup-content { font-size: 12px; }
         .leaflet-container { background: var(--map); font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
         .leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-bar a, .leaflet-bar a:hover { background: var(--surface); color: var(--text); }
         .photo-preview { margin-bottom: 6px; }
         .photo-preview img { display: block; max-width: 220px; max-height: 165px; border-radius: 5px; }
         #tile-error { position: absolute; z-index: 1000; top: 12px; left: 54px; padding: 8px 12px;
-                      background: var(--surface); color: var(--text); border-radius: 4px; font: 13px sans-serif; }
+                      background: var(--surface); color: var(--text); border-radius: 4px; font: 12px sans-serif; }
     </style>
 </head>
 <body>

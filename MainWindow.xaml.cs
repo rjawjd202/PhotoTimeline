@@ -2,6 +2,8 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -39,6 +41,47 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Loaded += Window_Loaded;
+        StateChanged += Window_StateChanged;
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        bool isMaximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Content = isMaximized ? "\uE923" : "\uE922";
+        AutomationProperties.SetName(MaximizeButton, isMaximized ? "이전 크기로 복원" : "최대화");
+
+        // 최대화한 창은 테두리 두께만큼 화면 밖으로 나간다
+        Root.Margin = isMaximized ? new Thickness(GetFrameThickness()) : new Thickness();
+    }
+
+    private double GetFrameThickness()
+    {
+        const int SM_CXSIZEFRAME = 32;
+        const int SM_CXPADDEDBORDER = 92;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        uint value = (uint)dpi.PixelsPerInchX;
+        return (GetSystemMetricsForDpi(SM_CXSIZEFRAME, value) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, value)) / dpi.DpiScaleX;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        SystemCommands.MinimizeWindow(this);
+    }
+
+    private void MaximizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+            SystemCommands.RestoreWindow(this);
+        else
+            SystemCommands.MaximizeWindow(this);
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        SystemCommands.CloseWindow(this);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
