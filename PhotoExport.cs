@@ -5,7 +5,7 @@ namespace PhotoTimeline;
 
 internal static class PhotoExport
 {
-    internal sealed record Result(PhotoEntry[] Photos, int Changed, int Unchanged, List<string> Errors);
+    internal sealed record Result(PhotoEntry[] Photos, int Changed, int Unchanged, int Excluded, List<string> Errors);
 
     public static Result Run(PhotoEntry[] timeline, string? folder)
     {
@@ -14,17 +14,24 @@ internal static class PhotoExport
         var originalPaths = timeline.Select(photo => photo.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int changed = 0;
         int unchanged = 0;
-        int numberWidth = Math.Max(4, timeline.Length.ToString(CultureInfo.InvariantCulture).Length);
+        // 사진으로 읽지 못한 파일은 건드리지 않는다
+        int included = timeline.Count(photo => photo.ReadError is null);
+        int number = 0;
+        int numberWidth = Math.Max(4, included.ToString(CultureInfo.InvariantCulture).Length);
 
         for (int index = 0; index < timeline.Length; index++)
         {
             var photo = timeline[index];
+            if (photo.ReadError is not null)
+                continue;
+
+            number++;
             try
             {
                 var directory = folder ?? Path.GetDirectoryName(photo.FilePath)!;
                 var stamp = photo.CapturedAt?.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)
                     ?? "undated";
-                var sequence = (index + 1).ToString($"D{numberWidth}", CultureInfo.InvariantCulture);
+                var sequence = number.ToString($"D{numberWidth}", CultureInfo.InvariantCulture);
                 var stem = $"{stamp}_{sequence}";
                 var extension = Path.GetExtension(photo.FilePath);
 
@@ -66,6 +73,6 @@ internal static class PhotoExport
             }
         }
 
-        return new Result(photos, changed, unchanged, errors);
+        return new Result(photos, changed, unchanged, timeline.Length - included, errors);
     }
 }

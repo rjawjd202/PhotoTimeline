@@ -130,7 +130,7 @@ public partial class MainWindow : Window
     private void UpdateFileButtons()
     {
         ImportButton.IsEnabled = !IsBusy;
-        ExportButton.IsEnabled = !IsBusy && _timeline.Length > 0;
+        ExportButton.IsEnabled = !IsBusy && _timeline.Any(photo => photo.ReadError is null);
     }
 
     private void ExportButton_Click(object sender, RoutedEventArgs e)
@@ -158,8 +158,14 @@ public partial class MainWindow : Window
         if (IsBusy || _timeline.Length == 0)
             return;
 
+        int excluded = _timeline.Count(photo => photo.ReadError is not null);
+        var message = $"사진 {_timeline.Length - excluded}장의 원본 파일 이름을 변경할까요?\n\n" +
+                      "앱에서 되돌릴 수 없습니다. 일부만 변경될 수도 있습니다.";
+        if (excluded > 0)
+            message += $"\n읽지 못한 파일 {excluded}개는 변경하지 않습니다.";
+
         var choice = MessageBox.Show(this,
-            $"타임라인의 사진 {_timeline.Length}장에 대해 각 원본 폴더에서 파일 이름을 변경할까요?",
+            message,
             "원본 이름 변경", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (choice == MessageBoxResult.Yes)
             await ExportAsync(null);
@@ -190,6 +196,8 @@ public partial class MainWindow : Window
 
             StatusText.Text = (folder is null ? $"이름 변경 {result.Changed}장 · 기존 이름 {result.Unchanged}장"
                                              : $"복사 {result.Changed}장") + $" · 실패 {result.Errors.Count}장";
+            if (result.Excluded > 0)
+                StatusText.Text += $" · 읽지 못해 제외 {result.Excluded}개";
             if (result.Errors.Count > 0)
                 StatusText.ToolTip = string.Join(Environment.NewLine, result.Errors.Take(10));
         }
