@@ -12,11 +12,14 @@ public partial class MainWindow : Window
 {
     private const string MapHost = "photo-timeline.example";
     private const string MapUrl = "https://" + MapHost + "/index.html";
+    private const string BlankUrl = "about:blank";
     private readonly Dictionary<string, PhotoEntry> _photos = new(StringComparer.OrdinalIgnoreCase);
     private PhotoEntry[] _timeline = [];
     private bool _importing;
     private bool _exporting;
     private bool IsBusy => _importing || _exporting;
+    private readonly AppSettings _settings = AppSettings.Load(AppSettings.Folder);
+    private bool _mapStarted;
     private bool _mapReady;
     private bool _closed;
     private int _mapRevision;
@@ -29,17 +32,64 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Loaded += InitializeMap;
+        Loaded += Window_Loaded;
     }
 
-    private async void InitializeMap(object sender, RoutedEventArgs e)
+    private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        Loaded -= InitializeMap;
+        Loaded -= Window_Loaded;
+        if (_settings.MapEnabled)
+            StartMap();
+    }
+
+    private void MapOnButton_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MapEnabled = true;
+        SaveSettings();
+        StartMap();
+    }
+
+    private void MapOffButton_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.MapEnabled = false;
+        SaveSettings();
+        _mapReady = false;
+        MapView.CoreWebView2?.Navigate(BlankUrl);
+        MapView.Visibility = Visibility.Hidden;
+        MapMessage.Visibility = Visibility.Collapsed;
+        MapOffButton.Visibility = Visibility.Collapsed;
+        MapConsent.Visibility = Visibility.Visible;
+    }
+
+    private void SaveSettings()
+    {
+        if (!_settings.TrySave(AppSettings.Folder))
+            StatusText.Text = "지도 설정을 저장하지 못했습니다. 다음에 실행하면 다시 물어봅니다.";
+    }
+
+    private void StartMap()
+    {
+        MapConsent.Visibility = Visibility.Collapsed;
+        MapOffButton.Visibility = Visibility.Visible;
+        MapMessage.Text = "지도를 불러오는 중…";
+        MapMessage.ToolTip = null;
+        MapMessage.Visibility = Visibility.Visible;
+        if (!_mapStarted)
+        {
+            _mapStarted = true;
+            InitializeMap();
+        }
+        else
+        {
+            MapView.CoreWebView2?.Navigate(MapUrl);
+        }
+    }
+
+    private async void InitializeMap()
+    {
         try
         {
-            string profile = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "PhotoTimeline", "WebView2");
+            string profile = Path.Combine(AppSettings.Folder, "WebView2");
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             if (_closed)
                 return;
@@ -52,7 +102,7 @@ public partial class MainWindow : Window
             browser.Settings.UserAgent += " PhotoTimeline/1.0 (+https://github.com/rjawjd202/PhotoTimeline)";
             browser.Settings.AreHostObjectsAllowed = false;
             browser.WebMessageReceived += MapPreviewRequested;
-            browser.NavigationStarting += (_, args) => args.Cancel = args.Uri != MapUrl;
+            browser.NavigationStarting += (_, args) => args.Cancel = args.Uri != BlankUrl && (args.Uri != MapUrl || !_settings.MapEnabled);
             browser.NewWindowRequested += (_, args) =>
             {
                 args.Handled = true;
@@ -63,7 +113,7 @@ public partial class MainWindow : Window
                 MapHost, Path.Combine(AppContext.BaseDirectory, "Map"), CoreWebView2HostResourceAccessKind.Deny);
             browser.NavigationCompleted += async (_, args) =>
             {
-                if (_closed)
+                if (_closed || !_settings.MapEnabled || browser.Source != MapUrl)
                     return;
 
                 try
@@ -74,7 +124,7 @@ public partial class MainWindow : Window
                         return;
                     }
 
-                    if (_closed)
+                    if (_closed || !_settings.MapEnabled || browser.Source != MapUrl)
                         return;
 
                     _mapReady = true;
@@ -89,17 +139,20 @@ public partial class MainWindow : Window
                     ShowMapError(ex);
                 }
             };
-            browser.Navigate(MapUrl);
+            // 준비하는 사이에 껐으면 다시 켤 때 연다
+            if (_settings.MapEnabled)
+                browser.Navigate(MapUrl);
         }
         catch (Exception ex)
         {
+            _mapStarted = false;
             ShowMapError(ex);
         }
     }
 
     private void ShowMapError(Exception error)
     {
-        if (_closed)
+        if (_closed || !_settings.MapEnabled)
             return;
 
         _mapReady = false;

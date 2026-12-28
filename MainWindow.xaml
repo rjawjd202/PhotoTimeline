@@ -25,6 +25,9 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
+                <Button x:Name="MapOffButton" DockPanel.Dock="Right" Click="MapOffButton_Click"
+                        VerticalAlignment="Center" Margin="0,0,8,0" Content="지도 끄기" Visibility="Collapsed"
+                        ToolTip="지도 서버에 더 이상 요청하지 않습니다."/>
             </DockPanel>
         </Border>
         <Grid Grid.Row="1">
@@ -64,7 +67,16 @@
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,1">
                 <Grid>
                     <TextBlock x:Name="MapMessage" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Text="지도를 불러오는 중…"/>
+                               Text="지도를 불러오는 중…" Visibility="Collapsed"/>
+                    <StackPanel x:Name="MapConsent" MaxWidth="420" Margin="24" VerticalAlignment="Center">
+                        <TextBlock Text="지도에서 사진 위치 보기" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Margin="0,12,0,0" TextWrapping="Wrap"
+                                   Text="지도를 켜면 사진을 찍은 곳 주변의 지도를 OpenStreetMap 서버에서 받아 옵니다. 이때 서버가 내 IP 주소와 사진 위치 주변을 알 수 있습니다."/>
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="사진 파일은 전송하지 않습니다. 지도를 켜지 않아도 목록과 내보내기를 쓸 수 있고, 켠 뒤에도 언제든 끌 수 있습니다."/>
+                        <Button Margin="0,16,0,0" HorizontalAlignment="Left" Click="MapOnButton_Click"
+                                Style="{DynamicResource AccentButtonStyle}" Content="지도 켜기"/>
+                    </StackPanel>
                     <wv:WebView2 x:Name="MapView" Visibility="Hidden"/>
                 </Grid>
             </Border>
