@@ -4,6 +4,41 @@
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="사진 타임라인" Width="1180" Height="760" MinWidth="800" MinHeight="500"
         FontFamily="Segoe UI, Malgun Gothic">
+    <Window.Resources>
+        <!-- Segoe Fluent Icons 는 Windows 11, Segoe MDL2 Assets 는 Windows 10 에 들어 있다 -->
+        <Style x:Key="Icon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ToolbarButton" TargetType="Button">
+            <Setter Property="Padding" Value="11,6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -12,22 +47,35 @@
         </Grid.RowDefinitions>
         <Border Padding="12,8">
             <DockPanel LastChildFill="False">
-                <Button x:Name="ImportButton" DockPanel.Dock="Right" Click="ImportButton_Click"
-                        Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center"
-                        ToolTip="사진을 선택하거나 목록에 끌어 놓으세요." Content="사진 추가"/>
-                <Button x:Name="ExportButton" DockPanel.Dock="Right" Click="ExportButton_Click"
-                        VerticalAlignment="Center" Margin="0,0,8,0"
-                        Content="내보내기" IsEnabled="False">
+                <Button x:Name="ImportButton" Click="ImportButton_Click" Style="{DynamicResource AccentButtonStyle}"
+                        AutomationProperties.Name="사진 추가" ToolTip="사진을 선택하거나 목록에 끌어 놓으세요.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;"/>
+                        <TextBlock Margin="8,0,0,0" Text="사진 추가"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ExportButton" Click="ExportButton_Click" Style="{StaticResource ToolbarButton}"
+                        Margin="8,0,0,0" AutomationProperties.Name="내보내기" IsEnabled="False">
                     <Button.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="폴더로 복사…" Click="ExportCopy_Click"/>
                             <MenuItem Header="원본 이름 변경…" Click="ExportRename_Click"/>
                         </ContextMenu>
                     </Button.ContextMenu>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xEDE1;"/>
+                        <TextBlock Margin="8,0,0,0" Text="내보내기"/>
+                        <TextBlock Style="{StaticResource Icon}" Margin="8,0,0,0" FontSize="10" Text="&#xE70D;"/>
+                    </StackPanel>
                 </Button>
                 <Button x:Name="MapOffButton" DockPanel.Dock="Right" Click="MapOffButton_Click"
-                        VerticalAlignment="Center" Margin="0,0,8,0" Content="지도 끄기" Visibility="Collapsed"
-                        ToolTip="지도 서버에 더 이상 요청하지 않습니다."/>
+                        Style="{StaticResource ToolbarButton}" AutomationProperties.Name="지도 끄기" Visibility="Collapsed"
+                        ToolTip="지도 서버에 더 이상 요청하지 않습니다.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE707;"/>
+                        <TextBlock Margin="8,0,0,0" Text="지도 끄기"/>
+                    </StackPanel>
+                </Button>
             </DockPanel>
         </Border>
         <Grid Grid.Row="1">
@@ -74,7 +122,7 @@
             <StackPanel x:Name="EmptyHint" Margin="24" VerticalAlignment="Center" IsHitTestVisible="False">
                 <TextBlock Text="사진을 여기에 끌어 놓으세요" FontSize="16" FontWeight="SemiBold"
                            TextAlignment="Center" TextWrapping="Wrap"/>
-                <TextBlock Margin="0,8,0,0" Text="또는 오른쪽 위의 사진 추가를 누르세요." TextAlignment="Center" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" Text="또는 왼쪽 위의 사진 추가를 누르세요." TextAlignment="Center" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="Transparent"/>
